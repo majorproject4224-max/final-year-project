@@ -7,29 +7,22 @@ services:
     maxmemoryPolicy: noeviction
     ipAllowList: []
   - type: web
-    name: connect-ai-api
-    runtime: python
+    name: connectai-campus
+    runtime: docker
     plan: free
     region: singapore
-    autoDeployTrigger: "off"
-    buildCommand: pip install -r backend/requirements-lock.txt
-    startCommand: bash scripts/render-start.sh
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health/
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.16
       - key: DJANGO_DEBUG
         value: "0"
       - key: DJANGO_SECRET_KEY
-        sync: false
+        generateValue: true
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DATABASE
-        value: connect_ai
-      - key: FRONTEND_URL
-        sync: false
-      - key: CORS_ALLOWED_ORIGINS
-        sync: false
+        value: connectai_cloud
       - key: REDIS_URL
         fromService:
           type: keyvalue

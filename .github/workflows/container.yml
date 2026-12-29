@@ -1,0 +1,23 @@
+name: Container smoke test
+on:
+  push:
+    branches: [main, deploy/connectai-free]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f compose.demo.yaml up --build --wait --wait-timeout 180
+      - run: |
+          curl -fsS http://localhost:8080/auth | grep -q 'id="root"'
+          curl -fsS http://localhost:8080/api/health/ready/
+          curl -fsSI http://localhost:8080/fonts/InterVariable.woff2 | grep -qi 'content-type: font/woff2'
+          docker compose -f compose.demo.yaml run --rm --no-deps -e RUN_MONGO_TESTS=1 -e MONGODB_DATABASE=connectai_ci_test -e REDIS_URL=redis://redis:6379/12 -e API_THROTTLING_ENABLED=0 web python backend/manage.py test platform_api.tests.PlatformTests --verbosity 1
+          docker run --rm --memory=490m --memory-swap=490m -e DJANGO_DEBUG=1 connectai:demo python backend/manage.py shell -c "from platform_api.services.recommendations import load_models; load_models()"
+      - if: failure()
+        run: docker compose -f compose.demo.yaml logs
